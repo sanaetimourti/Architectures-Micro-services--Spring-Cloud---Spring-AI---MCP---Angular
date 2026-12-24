@@ -2,6 +2,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { provideHttpClient, HttpClient, HttpHeaders } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
 import Keycloak from 'keycloak-js';
 import { firstValueFrom } from 'rxjs';
 
@@ -15,13 +16,12 @@ const API = 'http://localhost:8880';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [FormsModule],
+  imports: [CommonModule, FormsModule],
   template: `
     <main class="shell">
       <header class="topbar">
         <div><span class="eyebrow">E-BANK · SPRING CLOUD · KAFKA · MCP</span><h1>Gestion des crédits</h1>
           <p>Portail sécurisé des clients et des conseillers.</p></div>
-        <div class="session" *ngIf="false"></div>
         @if (authenticated) {
           <div class="profile"><span>{{username}}</span><button class="secondary" (click)="logout()">Déconnexion</button></div>
         } @else { <button (click)="login()">Se connecter</button> }
@@ -140,8 +140,9 @@ class AppComponent {
     try {
       this.authenticated = await keycloak.init({onLoad:'check-sso', pkceMethod:'S256', checkLoginIframe:false});
       if (this.authenticated) {
-        this.username = keycloak.tokenParsed?.['preferred_username'] || 'Utilisateur';
-        const roles: string[] = keycloak.tokenParsed?.['realm_access']?.['roles'] || [];
+        const parsed: any = keycloak.tokenParsed || {};
+        this.username = parsed['preferred_username'] || 'Utilisateur';
+        const roles: string[] = parsed['realm_access']?.['roles'] || [];
         this.isClient = roles.includes('CLIENT');
         this.isAdvisor = roles.includes('CONSEILLER');
         if (this.isClient) { await this.loadMine(); await this.loadNotifications(); }
