@@ -3,7 +3,7 @@ package org.sid.timourtisana.credit.service;
 import org.sid.timourtisana.credit.api.CreditDtos.*;
 import org.sid.timourtisana.credit.domain.*;
 import org.sid.timourtisana.credit.repository.CreditRequestRepository;
-import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
@@ -13,15 +13,15 @@ import java.util.UUID;
 @Service
 public class CreditService {
     private final CreditRequestRepository repository;
-    private final KafkaTemplate<String, CreditEvent> kafka;
-    public CreditService(CreditRequestRepository repository, KafkaTemplate<String, CreditEvent> kafka) {
-        this.repository = repository; this.kafka = kafka;
+    private final ApplicationEventPublisher events;
+    public CreditService(CreditRequestRepository repository, ApplicationEventPublisher events) {
+        this.repository = repository; this.events = events;
     }
     @Transactional
     public CreditResponse create(CreateCreditRequest input, String owner, String channel) {
         CreditRequest saved = repository.save(new CreditRequest("CR-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(),
                 owner, input.amount(), input.durationMonths(), channel));
-        publish(saved, "CREDIT_CREATED");
+        events.publishEvent(toEvent(saved, "CREDIT_CREATED"));
         return toResponse(saved);
     }
     @Transactional
@@ -30,7 +30,7 @@ public class CreditService {
                 .orElseThrow(() -> new IllegalArgumentException("Demande introuvable: " + reference));
         request.decide(input.decision() == Decision.ACCEPT ? CreditStatus.ACCEPTED : CreditStatus.REJECTED, input.reason());
         CreditRequest saved = repository.save(request);
-        publish(saved, "CREDIT_DECIDED");
+        events.publishEvent(toEvent(saved, "CREDIT_DECIDED"));
         return toResponse(saved);
     }
     @Transactional(readOnly = true)
@@ -55,10 +55,9 @@ public class CreditService {
         double avg = treated.stream().mapToLong(r -> java.time.Duration.between(r.getCreatedAt(),r.getDecidedAt()).toSeconds()).average().orElse(0) / 3600.0;
         return new DashboardResponse(pending, accepted, rejected, avg);
     }
-    private void publish(CreditRequest r, String type) {
-        CreditEvent event = new CreditEvent(UUID.randomUUID().toString(), type, r.getReference(), r.getOwnerSubject(),
+    private CreditEvent toEvent(CreditRequest r, String type) {
+        return new CreditEvent(UUID.randomUUID().toString(), type, r.getReference(), r.getOwnerSubject(),
                 r.getStatus().name(), r.getChannel(), Instant.now());
-        kafka.send("credit.events", r.getReference(), event);
     }
     private CreditResponse toResponse(CreditRequest r) {
         return new CreditResponse(r.getReference(), r.getOwnerSubject(), r.getAmount(), r.getDurationMonths(),
