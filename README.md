@@ -188,7 +188,88 @@ Le module `ai-agent-service` utilise Spring AI pour exposer des outils de consul
 
 ## Captures du rapport
 
-Les captures du rapport de livrable sont regroupées ci-dessous : services/Eureka, interface client, dépôt Telegram, tableau de bord conseiller, notifications et assistant Discord.
+Les 21 captures ci-dessous sont extraites du rapport de livrable. Chaque figure est affichée séparément à une largeur confortable ; cliquez sur une image pour l’ouvrir à sa résolution complète.
 
-![Aperçu des captures du rapport E-Bank](docs/screenshots/captures-overview.jpg)
+### Figure 1 — Services enregistrés dans Eureka
 
+[![Figure 1 — Services enregistrés dans Eureka](docs/screenshots/figure-01.jpg)](docs/screenshots/figure-01.jpg)
+
+### Figure 2 — API des clients dans Swagger
+
+[![Figure 2 — API des clients dans Swagger](docs/screenshots/figure-02.jpg)](docs/screenshots/figure-02.jpg)
+
+### Figure 3 — API des comptes dans Swagger
+
+[![Figure 3 — API des comptes dans Swagger](docs/screenshots/figure-03.jpg)](docs/screenshots/figure-03.jpg)
+
+### Figure 4 — Compte enrichi avec les données du client
+
+[![Figure 4 — Compte enrichi avec les données du client](docs/screenshots/figure-04.jpg)](docs/screenshots/figure-04.jpg)
+
+### Figure 5 — Page de connexion Keycloak
+
+[![Figure 5 — Page de connexion Keycloak](docs/screenshots/figure-05.jpg)](docs/screenshots/figure-05.jpg)
+
+### Figure 6 — Espace client sans demande
+
+[![Figure 6 — Espace client sans demande](docs/screenshots/figure-06.jpg)](docs/screenshots/figure-06.jpg)
+
+### Figure 7 — Demande de 5 000 MAD sur 24 mois déposée depuis Angular
+
+[![Figure 7 — Demande de 5 000 MAD sur 24 mois déposée depuis Angular](docs/screenshots/figure-07.jpg)](docs/screenshots/figure-07.jpg)
+
+### Figure 8 — Récapitulatif avant confirmation Telegram
+
+[![Figure 8 — Récapitulatif avant confirmation Telegram](docs/screenshots/figure-08.jpg)](docs/screenshots/figure-08.jpg)
+
+### Figure 9 — Les deux canaux dans l’espace client
+
+[![Figure 9 — Les deux canaux dans l’espace client](docs/screenshots/figure-09.jpg)](docs/screenshots/figure-09.jpg)
+
+### Figure 10 — Annulation sans nouveau dépôt
+
+[![Figure 10 — Annulation sans nouveau dépôt](docs/screenshots/figure-10.jpg)](docs/screenshots/figure-10.jpg)
+
+### Figure 11 — Deux demandes en attente dans le tableau de bord conseiller
+
+[![Figure 11 — Deux demandes en attente dans le tableau de bord conseiller](docs/screenshots/figure-11.jpg)](docs/screenshots/figure-11.jpg)
+
+### Figure 12 — Demande Telegram acceptée
+
+[![Figure 12 — Demande Telegram acceptée](docs/screenshots/figure-12.jpg)](docs/screenshots/figure-12.jpg)
+
+### Figure 13 — Indicateurs filtrés par période
+
+[![Figure 13 — Indicateurs filtrés par période](docs/screenshots/figure-13.jpg)](docs/screenshots/figure-13.jpg)
+
+### Figure 14 — Notification de décision
+
+[![Figure 14 — Notification de décision](docs/screenshots/figure-14.jpg)](docs/screenshots/figure-14.jpg)
+
+### Figure 15 — Une seule notification affichée
+
+[![Figure 15 — Une seule notification affichée](docs/screenshots/figure-15.jpg)](docs/screenshots/figure-15.jpg)
+
+### Figure 16 — Suivi des demandes depuis Telegram
+
+[![Figure 16 — Suivi des demandes depuis Telegram](docs/screenshots/figure-16.jpg)](docs/screenshots/figure-16.jpg)
+
+### Figure 17 — Liste des clients par le chatbot
+
+[![Figure 17 — Liste des clients par le chatbot](docs/screenshots/figure-17.jpg)](docs/screenshots/figure-17.jpg)
+
+### Figure 18 — Liste des comptes par le chatbot
+
+[![Figure 18 — Liste des comptes par le chatbot](docs/screenshots/figure-18.jpg)](docs/screenshots/figure-18.jpg)
+
+### Figure 19 — Ajout de l’application au serveur Discord
+
+[![Figure 19 — Ajout de l’application au serveur Discord](docs/screenshots/figure-19.jpg)](docs/screenshots/figure-19.jpg)
+
+### Figure 20 — Premier échange sur Discord
+
+[![Figure 20 — Premier échange sur Discord](docs/screenshots/figure-20.jpg)](docs/screenshots/figure-20.jpg)
+
+### Figure 21 — Clients obtenus par appel d’outil
+
+[![Figure 21 — Clients obtenus par appel d’outil](docs/screenshots/figure-21.jpg)](docs/screenshots/figure-21.jpg)
