@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: credit-service
+  datasource:
+    url: ${CREDIT_DB_URL:jdbc:postgresql://localhost:5433/creditdb}
+    username: ${CREDIT_DB_USER:credit}
+    password: ${CREDIT_DB_PASSWORD:credit}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/ebank}
+server:
+  port: 8084
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+app:
+  telegram:
+    internal-token: ${TELEGRAM_INTERNAL_TOKEN:}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

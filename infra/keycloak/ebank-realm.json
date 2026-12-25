@@ -1,0 +1,47 @@
+{
+  "realm": "ebank",
+  "enabled": true,
+  "displayName": "E-Bank",
+  "roles": {
+    "realm": [
+      { "name": "CLIENT", "description": "Client E-Bank" },
+      { "name": "CONSEILLER", "description": "Conseiller crédit" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "ebank-angular",
+      "name": "E-Bank Angular",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "protocol": "openid-connect",
+      "attributes": { "pkce.code.challenge.method": "S256" }
+    }
+  ],
+  "users": [
+    {
+      "username": "client.demo",
+      "enabled": true,
+      "email": "client.demo@example.test",
+      "emailVerified": true,
+      "firstName": "Client",
+      "lastName": "Demo",
+      "credentials": [{ "type": "password", "value": "Client123!", "temporary": false }],
+      "realmRoles": ["CLIENT"]
+    },
+    {
+      "username": "conseiller.demo",
+      "enabled": true,
+      "email": "conseiller.demo@example.test",
+      "emailVerified": true,
+      "firstName": "Conseiller",
+      "lastName": "Demo",
+      "credentials": [{ "type": "password", "value": "Conseiller123!", "temporary": false }],
+      "realmRoles": ["CONSEILLER"]
+    }
+  ]
+}
