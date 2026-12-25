@@ -30,6 +30,11 @@ const API = 'http://localhost:8880';
       @if (authenticated) {
         @if (isClient) {
           <section class="panel">
+            <div class="section-title"><h2>Associer Telegram</h2><button class="secondary" (click)="generateTelegramCode()">Générer un code</button></div>
+            @if (telegramCode) { <p class="success">Dans Telegram, envoyez <strong>/link {{telegramCode}}</strong> au bot dans les 10 minutes.</p> }
+            <p class="muted">Le code est à usage unique et lie votre compte Telegram à votre identité E-Bank.</p>
+          </section>
+          <section class="panel">
             <h2>Nouvelle demande de crédit</h2>
             <form (ngSubmit)="submitCredit()">
               <label>Montant (MAD)<input type="number" name="amount" [(ngModel)]="amount" min="100" step="0.01" required></label>
@@ -129,6 +134,7 @@ class AppComponent {
   amount = 10000;
   duration = 24;
   createdReference = '';
+  telegramCode = '';
   credits: any[] = [];
   notifications: any[] = [];
   dashboard: any = {pending:0,accepted:0,rejected:0,averageDecisionHours:0};
@@ -158,6 +164,11 @@ class AppComponent {
     return await firstValueFrom(method==='get'
       ? this.http.get<T>(API+url,{headers:this.headers()})
       : this.http.post<T>(API+url,body,{headers:this.headers()}));
+  }
+  async generateTelegramCode() {
+    this.error=''; this.telegramCode='';
+    try { const result:any=await this.request('post','/credit-service/api/credits/telegram/link-code',{}); this.telegramCode=result.code; }
+    catch(e:any) { this.error=e?.error?.message || 'Impossible de générer le code Telegram.'; }
   }
   async submitCredit() {
     this.busy=true; this.error=''; this.createdReference='';
