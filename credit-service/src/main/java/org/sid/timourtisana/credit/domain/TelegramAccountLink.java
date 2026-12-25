@@ -10,18 +10,19 @@ import java.time.Instant;
 })
 public class TelegramAccountLink {
     @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id;
-    @Column(nullable=false,unique=true,length=80) private String telegramChatId;
+    @Column(unique=true,length=80) private String telegramChatId;
     @Column(nullable=false,unique=true,length=12) private String linkCode;
     @Column(nullable=false,length=160) private String ownerSubject;
     @Column(nullable=false) private Instant expiresAt;
-    @Column(nullable=false) private Instant linkedAt;
+    private Instant linkedAt;
     protected TelegramAccountLink() {}
     public TelegramAccountLink(String code,String owner,Instant expiry) {
-        this.linkCode=code;this.ownerSubject=owner;this.expiresAt=expiry;this.linkedAt=Instant.now();
+        this.linkCode=code;this.ownerSubject=owner;this.expiresAt=expiry;
     }
     public boolean expired(){return Instant.now().isAfter(expiresAt);}
-    public void associate(String chatId){this.telegramChatId=chatId;}
+    public void associate(String chatId){if(this.telegramChatId!=null) throw new IllegalStateException("Ce code de liaison a déjà été utilisé."); this.telegramChatId=chatId; this.linkedAt=Instant.now();}
     public String getTelegramChatId(){return telegramChatId;}
+    public boolean isLinked(){return telegramChatId!=null;}
     public String getLinkCode(){return linkCode;}
     public String getOwnerSubject(){return ownerSubject;}
 }
