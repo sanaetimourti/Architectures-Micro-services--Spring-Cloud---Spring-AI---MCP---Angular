@@ -1,110 +1,176 @@
-# EBank — Architecture Microservices, Spring Cloud, Spring AI et MCP
+# E-Bank — Plateforme de demande de crédit multicanale
 
-Projet pédagogique de mise en œuvre d'une architecture microservices avec Spring Boot, Spring Cloud, OpenFeign, Resilience4j, Eureka, API Gateway, Spring AI, MCP et Angular.
+Application pédagogique de banque construite autour de microservices Spring Boot. Elle permet à un client de déposer une demande de crédit depuis l'interface Angular ou Telegram, puis à un conseiller de consulter les demandes, de prendre une décision motivée et de suivre les notifications.
 
+> **Projet académique — données de démonstration fictives.** Les captures présentées dans le rapport de livrable illustrent les parcours fonctionnels. Les scénarios d'autorisation négative et de reprise/rejeu Kafka restent à compléter par des preuves d'exécution.
 
-## Architecture générale
+## Sommaire
 
-```mermaid
+- [Fonctionnalités](#fonctionnalités)
+- [Architecture](#architecture)
+- [Technologies](#technologies)
+- [Parcours fonctionnels](#parcours-fonctionnels)
+- [Sécurité et événements](#sécurité-et-événements)
+- [Configuration et démarrage](#configuration-et-démarrage)
+- [API principales](#api-principales)
+- [Tests et état de validation](#tests-et-état-de-validation)
+- [Captures et rapport](#captures-et-rapport)
+- [Ancienne version du README](#ancienne-version-du-readme)
+
+## Fonctionnalités
+
+### Espace client
+- Authentification via Keycloak / OpenID Connect.
+- Dépôt d'une demande de crédit depuis Angular.
+- Association d'un compte Telegram au compte E-Bank à l'aide d'un code de liaison.
+- Consultation de ses demandes et de ses notifications.
+
+### Espace conseiller
+- Consultation des demandes de crédit.
+- Acceptation ou refus avec un motif obligatoire.
+- Tableau de bord avec indicateurs et filtre par période.
+
+### Canaux conversationnels
+- Dépôt guidé d'une demande depuis Telegram.
+- Confirmation explicite avant l'envoi d'une demande via l'outil MCP.
+- Assistant connecté aux outils de consultation du système bancaire.
+- Extension de démonstration : suivi des demandes depuis Telegram.
+
+## Architecture
+
+~~~mermaid
 flowchart TB
-    UI[Angular :4200] --> GW[API Gateway :8880]
-    USER[Postman / Swagger] --> CS[Customer-Service :8082]
-    USER --> EB[E-Bank-Service :8083]
-    GW --> CS
-    GW --> EB
-    EB -->|OpenFeign| CS
-    EB -->|Circuit Breaker| CS
-    DS[Eureka Discovery :8761] -. découverte .-> CS
-    DS -. découverte .-> EB
-    DS -. découverte .-> GW
-    CFG[Config Server :8888] -. configuration .-> CS
-    CFG -. configuration .-> EB
-    AI[AI Agent + MCP :8090] -->|REST / Tools| CS
-    AI -->|REST / Tools| EB
-    UI -->|REST Chat| AI
-```
+    CLIENT[Client] --> WEB[Angular]
+    CLIENT --> TG[Telegram Bot]
+    CONSEILLER[Conseiller] --> WEB
+    WEB --> KC[Keycloak]
+    WEB --> GW[API Gateway]
+    TG --> MCP[Bot / MCP]
+    MCP --> CREDIT[Credit Service]
+    GW --> CREDIT
+    GW --> CUSTOMER[Customer Service]
+    GW --> EBANK[E-Bank Service]
+    CREDIT --> CDB[(Credit DB)]
+    CREDIT --> OUTBOX[Outbox événementielle]
+    OUTBOX --> KAFKA[(Kafka)]
+    KAFKA --> NOTIF[Notification Service]
+    NOTIF --> NDB[(Notification DB)]
+    DS[Eureka Discovery] -. découverte .-> GW
+    DS -. découverte .-> CREDIT
+    DS -. découverte .-> NOTIF
+    KC -. JWT / rôles .-> GW
+~~~
 
-## Modules et ports
+### Services et ports de référence du livrable
 
-| Module | Port | Fonction |
+| Composant | Port | Responsabilité |
 |---|---:|---|
 | discovery-service | 8761 | Registre Eureka |
-| config-server | 8888 | Configuration centralisée (profil native) |
-| custumer-service | 8082 | CRUD clients et base H2 |
-| e-bank-service | 8083 | Comptes bancaires, OpenFeign et Circuit Breaker |
-| api-gateway | 8880 | Routage dynamique via Eureka |
-| ai-agent-service | 8090 | Chatbot Spring AI et serveur MCP |
-| frontend-angular | 4200 | Interface de discussion Angular |
+| gateway-service | 9999 | Point d'entrée des API |
+| customer-service | 8056 | Gestion des clients |
+| ebank-service | 8057 | Gestion des comptes |
+| ebank-bot | 8058 | Telegram, Discord et client MCP |
+| credit-service | 8059 | Demandes, décisions et outils MCP de crédit |
+| notification-service | 8060 | Notifications de décision |
+| Keycloak | 8080 | Authentification et rôles |
+| Kafka | 9092 | Transport des événements |
+| frontend-angular | 4200 | Interfaces client et conseiller |
 
-## Prérequis
+Les ports indiqués sont ceux du rapport de livrable. Le fichier Compose peut exposer certains services sur d'autres ports selon le profil utilisé.
 
-- Java 21
-- Maven 3.9+
-- Node.js LTS et npm
-- Une clé API OpenAI pour exécuter le chatbot
+## Technologies
 
-## Compilation
+- **Backend :** Java 21, Spring Boot, Spring Cloud, Spring Security, Spring AI.
+- **Architecture :** microservices, Eureka Discovery, API Gateway.
+- **Identité :** Keycloak, OpenID Connect, JWT, rôles CLIENT et CONSEILLER.
+- **Messagerie :** Apache Kafka.
+- **IA et intégration :** MCP, bot Telegram, assistant Discord.
+- **Frontend :** Angular.
+- **Persistance :** PostgreSQL pour les services de crédit et de notification.
 
-Depuis la racine du dépôt :
+## Parcours fonctionnels
 
-```powershell
-mvn clean verify
-```
+1. Le client s'authentifie via Keycloak.
+2. Il dépose une demande depuis Angular ou via Telegram après association du compte.
+3. La demande est enregistrée avec le canal d'origine et un statut initial « En attente ».
+4. Le conseiller consulte la demande et saisit une décision accompagnée d'un motif.
+5. L'événement de décision est publié vers Kafka et consommé par le service de notification.
+6. Le client consulte le statut et la notification dans son espace ou via Telegram.
 
-## Démarrage rapide
+## Sécurité et événements
 
-Ouvrir un terminal PowerShell par service et exécuter depuis la racine :
+- Authentification centralisée avec Keycloak.
+- Contrôle des rôles côté serveur : CLIENT et CONSEILLER.
+- Les clients ne doivent accéder qu'à leurs propres demandes et notifications.
+- Les décisions du conseiller exigent un motif.
+- Le dépôt Telegram via MCP demande une confirmation explicite.
+- Le rapport décrit une outbox pour publier les événements et une déduplication par identifiant d'événement côté consommateur.
 
-```powershell
-mvn -pl discovery-service spring-boot:run
-mvn -pl config-server spring-boot:run
-mvn -pl custumer-service spring-boot:run
-mvn -pl e-bank-service spring-boot:run
-mvn -pl api-gateway spring-boot:run
-```
+**À démontrer avant de considérer la validation complète :** refus d'accès entre deux clients, refus d'accès aux fonctions conseiller pour un CLIENT, redémarrage du consommateur et rejeu Kafka sans notification en double.
 
-Pour le chatbot, dans un autre terminal :
+## Configuration et démarrage
 
-```powershell
-$env:OPENAI_API_KEY = "VOTRE_CLE_API"
-mvn -pl ai-agent-service spring-boot:run
-```
+Le démarrage dépend des fichiers Compose et des profils présents dans le dépôt. Pour lancer l'environnement de démonstration avec Docker Compose, depuis la racine :
 
-Pour Angular :
+~~~powershell
+docker compose -f docker-compose.credit.yml up -d
+docker compose -f docker-compose.credit.yml ps
+~~~
 
-```powershell
-cd frontend-angular
-npm install
-npm start
-```
+Consulter les journaux d'un service :
 
-## Endpoints principaux
+~~~powershell
+docker compose -f docker-compose.credit.yml logs --tail=100 credit-service
+docker compose -f docker-compose.credit.yml logs --tail=100 notification-service
+docker compose -f docker-compose.credit.yml logs --tail=100 kafka
+~~~
 
-- Eureka : http://localhost:8761
-- Customer : `GET http://localhost:8082/api/customers`
-- Customer par ID : `GET http://localhost:8082/api/customers/1`
-- E-Bank via OpenFeign + Circuit Breaker : `GET http://localhost:8083/api/banking/customers/1`
-- Comptes : `GET http://localhost:8083/api/accounts`
-- Gateway : `GET http://localhost:8880/customer-service/api/customers`
-- Chatbot : `POST http://localhost:8090/api/ai/chat` avec `{"message":"Bonjour"}`
-- Swagger Customer : http://localhost:8082/swagger-ui/index.html
-- Swagger E-Bank : http://localhost:8083/swagger-ui/index.html
-- Angular : http://localhost:4200
-- Notification Telegram : `POST http://localhost:8090/api/notifications/telegram`
-- Notification Discord : `POST http://localhost:8090/api/notifications/discord`
+Ne jamais committer les secrets. Configurer les variables d'environnement nécessaires (par exemple les jetons du bot Telegram, le secret interne entre services et la clé API du fournisseur LLM) dans un fichier local non versionné ou dans les secrets de l'environnement d'exécution.
 
-## MCP et outils IA
+Pour la compilation backend lorsque Java 21 et Maven sont disponibles :
 
-Le module IA utilise Spring AI et expose les outils de consultation client et de comptes via un fournisseur de callbacks. Le guide détaille les vérifications à effectuer avec un client MCP compatible. L'appel effectif doit être validé dans l'environnement local.
+~~~powershell
+mvn --batch-mode --no-transfer-progress clean verify
+~~~
 
+## API principales
 
+Les routes suivantes sont celles du parcours crédit documenté :
 
-## Notifications Telegram et Discord
+| Méthode | Route | Rôle | Description |
+|---|---|---|---|
+| POST | /api/credits | CLIENT | Déposer une demande |
+| GET | /api/credits/mine | CLIENT | Consulter ses demandes |
+| GET | /api/credits | CONSEILLER | Consulter les demandes |
+| POST | /api/credits/{reference}/decision | CONSEILLER | Décider avec un motif |
+| GET | /api/credits/dashboard | CONSEILLER | Indicateurs du tableau de bord |
+| GET | /api/notifications/mine | CLIENT | Consulter ses notifications |
+| POST | /api/credits/telegram/link-code | CLIENT | Générer un code de liaison Telegram |
 
-Le module IA fournit deux endpoints REST d'envoi. Configurer `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` et/ou `DISCORD_WEBHOOK_URL` dans l'environnement avant de lancer le service. Les commandes de test sont dans le [guide détaillé](docs/guide-demarrage-et-tests.md).
+Les routes internes de liaison Telegram ne sont pas destinées à être appelées directement depuis le navigateur.
 
+## Tests et état de validation
 
+- **Backend Maven :** un workflow GitHub Actions a terminé avec succès le job Maven sur le commit 60c25d59. [Consulter l'exécution GitHub Actions](https://github.com/sanaetimourti/Architectures-Micro-services--Spring-Cloud---Spring-AI---MCP---Angular/actions/runs/51758942774).
+- **Tests unitaires ajoutés :** tests du cycle de vie et des décisions de crédit, ainsi que de la déduplication des événements de notification.
+- **Tests Angular / Docker / Keycloak / Kafka / Telegram de bout en bout :** ne pas les considérer comme validés sur la seule base du build Maven ; ils doivent être exécutés et documentés dans un environnement complet.
+- **Preuves restantes :** le rapport actuel identifie explicitement l'absence de captures pour le refus d'accès par rôle/client et pour l'arrêt/redémarrage et le rejeu Kafka.
 
-## État actuel
+## Captures et rapport
 
-La structure des modules, les endpoints de base, la configuration Spring Cloud, l'interface Angular, les outils IA/MCP et les endpoints de notification Telegram/Discord sont présents. Une exécution GitHub Actions Maven a confirmé `BUILD SUCCESS` pour les modules backend au commit `8ac2e8e`. Les dernières modifications de notification doivent également passer le workflow. Les tests fonctionnels nécessitent un environnement local et des secrets configurés.
+Le rapport de livrable contient les captures d'écran de démonstration suivantes :
+
+| Page du rapport | Contenu |
+|---:|---|
+| 3 | Services enregistrés dans Eureka et exemples Swagger |
+| 4 | Connexion Keycloak et espace client |
+| 5–6 | Dépôt via Telegram, vue des deux canaux et annulation |
+| 7 | Tableau de bord conseiller et décision |
+| 8 | Notification de décision |
+| 9–10 | Suivi Telegram et assistant Discord |
+
+Les captures sont issues du rapport fourni pour ce projet ; elles illustrent l'interface et les parcours documentés, et ne remplacent pas les preuves de tests manquantes signalées ci-dessus.
+
+## Ancienne version du README
+
+L'ancienne présentation du dépôt a été conservée sans modification dans [README-ancienne-version.md](README-ancienne-version.md).
