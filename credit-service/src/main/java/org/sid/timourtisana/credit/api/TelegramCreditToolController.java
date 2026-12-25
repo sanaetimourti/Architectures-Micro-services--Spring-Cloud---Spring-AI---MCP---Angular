@@ -1,6 +1,7 @@
 package org.sid.timourtisana.credit.api;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 import org.sid.timourtisana.credit.api.CreditDtos.CreateCreditRequest;
 import org.sid.timourtisana.credit.api.CreditDtos.CreditResponse;
 import org.sid.timourtisana.credit.repository.TelegramAccountLinkRepository;
@@ -38,5 +39,8 @@ public class TelegramCreditToolController {
         if(internalToken.isBlank() || !MessageDigest.isEqual(internalToken.getBytes(StandardCharsets.UTF_8),token.getBytes(StandardCharsets.UTF_8)))
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Internal token invalid.");
     }
-    public record TelegramCreditRequest(String telegramChatId, BigDecimal amount, Integer durationMonths, String confirmation) {}
+    public record TelegramCreditRequest(@NotBlank @Size(max=80) String telegramChatId,
+                                        @NotNull @DecimalMin("100.00") @Digits(integer=13,fraction=2) BigDecimal amount,
+                                        @NotNull @Min(1) @Max(360) Integer durationMonths,
+                                        @NotBlank String confirmation) {}
 }
